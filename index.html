@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIVAP — Checklist de Acórdãos</title>
+  <style>
+    :root{
+      --azul:#1f4e79; --azul2:#2d6fa3; --roxo:#5b4bb7; --verde:#1d7a5f; --amarelo:#b7791f; --vermelho:#b83232;
+      --fundo:#f8fafc; --branco:#fff; --texto:#1f2933; --muted:#64748b; --linha:#e5e7eb; --suave:#f1f5f9;
+      --sombra:0 8px 24px rgba(15,23,42,.08); --raio:18px; --raio2:12px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:Arial,Helvetica,sans-serif;background:var(--fundo);color:var(--texto);line-height:1.55}
+    a{text-decoration:none;color:inherit}
+
+    /* ── Mobile nav ── */
+    .mobile-nav{display:none;position:sticky;top:0;z-index:999;background:rgba(255,255,255,.98);border-bottom:1px solid var(--linha);padding:10px;gap:8px;overflow-x:auto;white-space:nowrap;box-shadow:0 4px 14px rgba(15,23,42,.08);-webkit-overflow-scrolling:touch}
+    .mobile-nav::-webkit-scrollbar{display:none}
+    .mobile-nav a{border:1px solid var(--linha);background:var(--branco);color:#475569;border-radius:999px;padding:10px 13px;font-weight:800;font-size:.86rem;flex:0 0 auto}
+    .mobile-nav a:active,.mobile-nav a:focus{background:var(--azul);color:#fff;border-color:var(--azul)}
+
+    /* ── Layout ── */
+    .app{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+    aside{background:var(--branco);border-right:1px solid var(--linha);padding:22px 18px;position:sticky;top:0;height:100vh;overflow-y:auto}
+    .brand{border-radius:var(--raio);background:linear-gradient(135deg,var(--roxo),var(--azul));color:white;padding:20px;box-shadow:var(--sombra);margin-bottom:20px}
+    .brand small{display:block;letter-spacing:.1em;text-transform:uppercase;font-weight:800;opacity:.85;font-size:.72rem;margin-bottom:8px}
+    .brand h1{font-size:1.35rem;line-height:1.15;margin-bottom:10px}.brand p{font-size:.88rem;opacity:.92}
+    .nav-title{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:20px 8px 8px;font-weight:800}
+    .side-nav a{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;color:#475569;font-weight:800;text-align:left;transition:.2s;font-size:.92rem;margin-bottom:2px}
+    .side-nav a:hover{background:#eaf4ff;color:var(--azul)}
+    .dot{width:10px;height:10px;border-radius:999px;display:inline-block;flex:0 0 10px}
+
+    /* ── Modo rápido toggle na sidebar ── */
+    .modo-toggle{margin:16px 0 4px;padding:12px;background:var(--suave);border-radius:12px;border:1px solid var(--linha)}
+    .modo-toggle-label{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:8px}
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .toggle-row span{font-size:.88rem;font-weight:700;color:var(--texto)}
+    .switch{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0}
+    .switch input{opacity:0;width:0;height:0}
+    .slider{position:absolute;inset:0;background:#d1d5db;border-radius:999px;cursor:pointer;transition:.2s}
+    .slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
+    input:checked + .slider{background:var(--roxo)}
+    input:checked + .slider:before{transform:translateX(20px)}
+    .modo-desc{font-size:.78rem;color:var(--muted);margin-top:6px;line-height:1.4}
+
+    /* ── Global progress bar (topbar) ── */
+    .global-progress-wrap{background:var(--suave);border-radius:10px;padding:12px 14px;margin-top:10px}
+    .global-progress-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+    .global-progress-header span{font-size:.8rem;font-weight:800;color:var(--muted)}
+    .global-progress-header strong{font-size:.95rem;color:var(--azul)}
+    .global-bar{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+    .global-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--verde),var(--azul2));border-radius:999px;transition:width .3s ease}
+
+    /* ── Main ── */
+    main{padding:32px;max-width:1180px;width:100%}
+    .topbar{background:var(--branco);border:1px solid var(--linha);border-radius:var(--raio);padding:20px;box-shadow:var(--sombra);margin-bottom:22px;display:grid;gap:16px}
+    .topbar h2{font-size:1.4rem;margin-bottom:4px}.topbar p{color:var(--muted);font-size:.94rem}
+    .session-form{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px}
+    label{font-size:.78rem;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.04em;display:grid;gap:6px}
+    input,select,textarea{width:100%;border:1px solid #d1d5db;border-radius:12px;padding:10px 12px;font:inherit;color:var(--texto);background:white;outline:none}
+    textarea{resize:vertical;min-height:64px}
+
+    /* ── Modo rápido — banner no topo das seções ── */
+    .modo-rapido-banner{display:none;background:linear-gradient(90deg,#f0edff,#eaf4ff);border:1px solid rgba(91,75,183,.2);border-radius:var(--raio2);padding:10px 14px;margin-bottom:16px;font-size:.86rem;color:var(--roxo);font-weight:700;align-items:center;gap:8px}
+    .modo-rapido-banner span{font-weight:400;color:var(--muted)}
+    body.modo-rapido .modo-rapido-banner{display:flex}
+
+    /* ── Pages ── */
+    .page{display:none;animation:aparecer .18s ease}.page:target{display:block}#visao{display:block}
+    #montagem:target~#visao,#conferencia:target~#visao,#publicacao:target~#visao,#errata:target~#visao,#estrutura:target~#visao,#alertas:target~#visao{display:none}
+    @keyframes aparecer{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+    .page-title{margin-bottom:18px}.page-title h2{font-size:1.75rem;margin-bottom:6px;color:var(--azul)}.page-title p{color:var(--muted)}
+
+    /* ── Grid / Cards ── */
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}.span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+    .card{background:var(--branco);border:1px solid var(--linha);border-radius:var(--raio);padding:18px;box-shadow:var(--sombra);margin-bottom:16px}
+    .card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}.card-title{display:flex;align-items:center;gap:10px}.card-title h3{font-size:1rem;line-height:1.25}.card-title p{color:var(--muted);font-size:.86rem;margin-top:3px}
+    .badge{display:inline-flex;align-items:center;border-radius:999px;padding:5px 10px;font-size:.75rem;font-weight:900;white-space:nowrap}.badge.azul{background:#eaf4ff;color:var(--azul)}.badge.verde{background:#e8f7f1;color:var(--verde)}.badge.amarelo{background:#fff5dd;color:var(--amarelo)}.badge.vermelho{background:#fdeaea;color:var(--vermelho)}.badge.roxo{background:#f0edff;color:var(--roxo)}
+
+    /* ── Checklist items ── */
+    .checklist{list-style:none;display:grid;gap:9px;margin-top:12px}
+    .check-item{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:11px;border:1px solid var(--linha);border-radius:var(--raio2);background:white;transition:.18s}
+    .check-item:hover{border-color:var(--azul2);background:#eaf4ff}
+    .check-item input{width:22px;height:22px;accent-color:var(--verde);margin-top:2px}
+    .check-item:has(input:checked){border-color:rgba(29,122,95,.35);background:#e8f7f1}
+    .check-item:has(input:checked) .check-label{text-decoration:line-through;color:#64748b}
+
+    /* ── Modo rápido: oculta itens não-críticos ── */
+    body.modo-rapido .check-item:not([data-critico]){display:none}
+    body.modo-rapido .check-item[data-critico]{border-left:3px solid var(--roxo)}
+
+    /* ── Meta row (pills + consequência) ── */
+    .check-text .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px;align-items:center}
+    .pill{border-radius:999px;padding:3px 8px;background:var(--suave);color:#475569;font-size:.76rem;font-weight:800;white-space:nowrap}
+    .pill.vermelho{background:#fdeaea;color:var(--vermelho)}
+    .pill.verde{background:#e8f7f1;color:var(--verde)}
+    .pill.roxo{background:#f0edff;color:var(--roxo)}
+    .pill.amarelo{background:#fff5dd;color:var(--amarelo)}
+
+    /* ── Consequência tag ── */
+    .consequencia{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:3px 8px;font-size:.74rem;font-weight:800;white-space:nowrap;border:1px solid}
+    .consequencia.errata{background:#fdeaea;color:#7a1f1f;border-color:rgba(184,50,50,.3)}
+    .consequencia.retrabalho{background:#fff5dd;color:#7a4f0e;border-color:rgba(183,121,31,.3)}
+    .consequencia.prazo{background:#fdf3e8;color:#7a3f0e;border-color:rgba(183,100,31,.3)}
+    .consequencia.cancelamento{background:#f0edff;color:#3b2e8a;border-color:rgba(91,75,183,.3)}
+    .consequencia.bloqueio{background:#fdeaea;color:#7a1f1f;border-color:rgba(184,50,50,.3)}
+    .consequencia.ok{background:#e8f7f1;color:#0f4a34;border-color:rgba(29,122,95,.3)}
+
+    /* ── Progress ── */
+    .progress{height:10px;background:var(--suave);border-radius:999px;overflow:hidden;margin:12px 0 4px}
+    .progress-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--verde),var(--azul2));border-radius:999px;transition:width .25s ease}
+
+    /* ── Alerts / flow / table / estrutura ── */
+    .alert{border-radius:var(--raio2);padding:13px;margin-bottom:10px;border:1px solid}
+    .alert h4{margin-bottom:4px;font-size:.95rem}.alert p,.alert li{font-size:.88rem;color:#475569}.alert ul{padding-left:18px;margin-top:6px}
+    .alert.red{background:#fdeaea;border-color:rgba(184,50,50,.25)}.alert.yellow{background:#fff5dd;border-color:rgba(183,121,31,.28)}
+    .alert.green{background:#e8f7f1;border-color:rgba(29,122,95,.25)}.alert.blue{background:#eaf4ff;border-color:rgba(31,78,121,.25)}.alert.purple{background:#f0edff;border-color:rgba(91,75,183,.25)}
+    .flow{display:grid;gap:10px;margin-top:10px}
+    .flow-step{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+    .flow-number{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:900;background:var(--azul);font-size:.9rem}
+    .flow-box{border:1px solid var(--linha);border-radius:var(--raio2);padding:11px 13px;background:white}
+    .flow-box strong{display:block;margin-bottom:3px}.flow-box span{color:var(--muted);font-size:.88rem}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:600px}
+    th,td{padding:11px 10px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top;font-size:.9rem}
+    th{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;background:var(--suave)}
+    tr:last-child td{border-bottom:none}tr:hover td{background:var(--suave)}
+    .estrutura-bloco{background:var(--suave);border:1px solid var(--linha);border-radius:var(--raio2);padding:14px;margin-bottom:10px}
+    .estrutura-bloco h4{font-size:.9rem;color:var(--azul);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+    .estrutura-bloco p,.estrutura-bloco li{font-size:.88rem;color:var(--muted);line-height:1.55}
+    .estrutura-bloco ul{padding-left:18px;margin-top:4px}
+    .estrutura-bloco code{background:#e8f7f1;color:var(--verde);border-radius:6px;padding:1px 6px;font-size:.82rem}
+    .tag-obrig{display:inline-block;background:#fdeaea;color:var(--vermelho);border-radius:6px;padding:1px 7px;font-size:.74rem;font-weight:800;margin-left:6px}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .footer-note{margin-top:20px;padding:14px;color:var(--muted);font-size:.86rem;text-align:center}
+
+    /* ── Legenda de consequências ── */
+    .legenda{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;padding:12px 14px;background:var(--suave);border-radius:var(--raio2);border:1px solid var(--linha)}
+    .legenda span{font-size:.75rem;font-weight:800;color:var(--muted);align-self:center;margin-right:4px}
+
+    /* ── Botões de ação dentro da nav ── */
+    .nav-btn{width:100%;display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:12px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;border:1px solid;text-align:left;transition:.18s;margin-bottom:2px}
+    .nav-btn-verde{background:#e8f7f1;color:var(--verde);border-color:rgba(29,122,95,.25)}
+    .nav-btn-verde:hover{background:#d0f0e4;border-color:var(--verde)}
+    .nav-btn-azul{background:#eaf4ff;color:var(--azul);border-color:rgba(31,78,121,.2)}
+    .nav-btn-azul:hover{background:#d0e8f8;border-color:var(--azul)}
+    .nav-btn-roxo{background:#f0edff;color:var(--roxo);border-color:rgba(91,75,183,.2)}
+    .nav-btn-roxo:hover{background:#e2ddff;border-color:var(--roxo)}
+    .nav-btn-cinza{background:var(--suave);color:var(--muted);border-color:var(--linha);font-size:.82rem}
+    .nav-btn-cinza:hover{background:#ffe4e4;color:var(--vermelho);border-color:rgba(184,50,50,.25)}
+    .save-status{font-size:.75rem;color:var(--muted);text-align:center;min-height:16px;padding:2px 0 0;transition:color .3s}
+    .save-status.ok{color:var(--verde);font-weight:800}
+    .save-status.err{color:var(--vermelho);font-weight:800}
+
+    /* ── Modal de histórico ── */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:9999;align-items:center;justify-content:center;padding:16px}
+    .modal-overlay.open{display:flex}
+    .modal{background:white;border-radius:var(--raio);padding:24px;max-width:480px;width:100%;max-height:80vh;overflow-y:auto;box-shadow:0 24px 48px rgba(15,23,42,.2)}
+    .modal h3{font-size:1.1rem;margin-bottom:4px;color:var(--azul)}
+    .modal p{font-size:.86rem;color:var(--muted);margin-bottom:16px}
+    .modal-close{float:right;background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--muted);margin-top:-4px}
+    .historico-item{border:1px solid var(--linha);border-radius:var(--raio2);padding:12px;margin-bottom:8px;cursor:pointer;transition:.15s}
+    .historico-item:hover{background:#eaf4ff;border-color:var(--azul2)}
+    .historico-item .hi-titulo{font-size:.9rem;font-weight:800;color:var(--texto)}
+    .historico-item .hi-meta{font-size:.78rem;color:var(--muted);margin-top:3px}
+    .historico-item .hi-prog{font-size:.76rem;font-weight:800;color:var(--verde);margin-top:3px}
+    .historico-vazio{text-align:center;color:var(--muted);font-size:.9rem;padding:24px 0}
+    .historico-item-acoes{display:flex;gap:6px;margin-top:8px}
+    .hi-btn{font-size:.76rem;font-weight:800;padding:3px 10px;border-radius:8px;border:1px solid;cursor:pointer;background:none}
+    .hi-btn.carregar{color:var(--azul);border-color:rgba(31,78,121,.3)}
+    .hi-btn.carregar:hover{background:#eaf4ff}
+    .hi-btn.excluir{color:var(--vermelho);border-color:rgba(184,50,50,.25)}
+    .hi-btn.excluir:hover{background:#fdeaea}
+
+    /* ── Print — relatório de conferência ── */
+    @media print{
+      .mobile-nav,aside,.modo-toggle,.global-progress-wrap,.nav-btn,.save-status,
+      .modal-overlay,.legenda,.modo-rapido-banner,
+      .check-item:not(:has(input:checked)) .consequencia,
+      .check-item:not(:has(input:checked)) .meta{display:none!important}
+      *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+      .app{display:block}
+      main{padding:0;max-width:none}
+      .page{display:block!important;page-break-after:always}
+      .card,.topbar{box-shadow:none;break-inside:avoid}
+      body{background:white}
+      /* Cabeçalho de impressão */
+      .print-header{display:block!important}
+      /* itens marcados ficam verdes, não-marcados ficam com risco */
+      .check-item:has(input:checked){background:#e8f7f1!important;border-color:rgba(29,122,95,.4)!important}
+      .check-item:not(:has(input:checked)){opacity:.55}
+      .check-item input{display:none}
+      /* Substituir checkbox por símbolo impresso */
+      .check-item:has(input:checked) .check-box-print::before{content:'✓';font-weight:900;color:#1d7a5f}
+      .check-item:not(:has(input:checked)) .check-box-print::before{content:'○';color:#94a3b8}
+      .check-box-print{width:20px;font-size:1rem;flex-shrink:0;margin-top:1px}
+      /* Ocultar pills, mostrar apenas consequências nos marcados */
+      .pill{display:none!important}
+    }
+
+    @media(max-width:960px){.mobile-nav{display:flex}.app{display:block}aside{display:none}main{padding:16px}.session-form{grid-template-columns:repeat(2,minmax(130px,1fr))}.span-4,.span-6,.span-8,.span-12{grid-column:span 12}.topbar,.card{border-radius:14px;padding:16px}.two-col{grid-template-columns:1fr}}
+    @media(max-width:560px){.session-form{grid-template-columns:1fr}.page-title h2{font-size:1.35rem}.topbar h2{font-size:1.2rem}}
+  </style>
+</head>
+<body>
+
+  <!-- Cabeçalho visível só na impressão -->
+  <div class="print-header" style="display:none;padding:0 0 16px;border-bottom:2px solid #1f4e79;margin-bottom:20px">
+    <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#64748b;font-weight:800;margin-bottom:4px">TCERR · DIPLE · DIVAP</div>
+    <div style="font-size:20px;font-weight:900;color:#1f4e79;margin-bottom:8px">Checklist de Acórdãos — Relatório de Conferência</div>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:.88rem;color:#475569">
+      <span><strong>Processo SEI:</strong> <span id="ph-processo">—</span></span>
+      <span><strong>Colegiado:</strong> <span id="ph-colegiado">—</span></span>
+      <span><strong>Deliberação:</strong> <span id="ph-tipo">—</span></span>
+      <span><strong>Responsável:</strong> <span id="ph-responsavel">—</span></span>
+      <span><strong>Data/hora:</strong> <span id="ph-data">—</span></span>
+      <span><strong>Progresso:</strong> <span id="ph-progresso">—</span></span>
+    </div>
+  </div>
+
+  <!-- Modal de histórico -->
+  <div class="modal-overlay" id="modal-historico">
+    <div class="modal">
+      <button class="modal-close" onclick="document.getElementById('modal-historico').classList.remove('open')" title="Fechar">✕</button>
+      <h3>Conferências salvas</h3>
+      <p>Clique em uma conferência para carregar os dados e marcações, ou exclua registros antigos.</p>
+      <div id="lista-historico"></div>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Navegação mobile">
+    <a href="#visao">🏠 Visão geral</a>
+    <a href="#montagem">🟣 Montagem</a>
+    <a href="#conferencia">🔵 Conferência</a>
+    <a href="#publicacao">🟡 Publicação</a>
+    <a href="#errata">🔴 Errata</a>
+    <a href="#estrutura">📋 Estrutura</a>
+    <a href="#alertas">⚠️ Alertas</a>
+  </nav>
+
+  <div class="app">
+    <aside>
+      <div class="brand">
+        <small>TCERR · DIPLE · DIVAP</small>
+        <h1>Checklist de Acórdãos</h1>
+        <p>Montagem, conferência, publicação e errata.</p>
+      </div>
+
+      <!-- ── Modo rápido toggle ── -->
+      <div class="modo-toggle">
+        <span class="modo-toggle-label">Modo de uso</span>
+        <div class="toggle-row">
+          <span id="modo-label">Completo</span>
+          <label class="switch" title="Alternar modo rápido">
+            <input type="checkbox" id="toggle-modo">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <p class="modo-desc" id="modo-desc">Todos os itens visíveis.</p>
+      </div>
+
+      <div class="side-nav">
+        <div class="nav-title">Navegação</div>
+        <a href="#visao"><span class="dot" style="background:var(--azul)"></span>Visão geral</a>
+        <a href="#montagem"><span class="dot" style="background:var(--roxo)"></span>Montagem do acórdão</a>
+        <a href="#conferencia"><span class="dot" style="background:var(--azul2)"></span>Conferência final</a>
+        <a href="#publicacao"><span class="dot" style="background:var(--amarelo)"></span>Publicação e disponibilização</a>
+        <a href="#errata"><span class="dot" style="background:var(--vermelho)"></span>Errata e republicação</a>
+        <a href="#estrutura"><span class="dot" style="background:var(--verde)"></span>Estrutura do documento</a>
+        <a href="#alertas"><span class="dot" style="background:var(--vermelho)"></span>Alertas críticos</a>
+
+        <div class="nav-title" style="margin-top:20px">Ações</div>
+        <button class="nav-btn nav-btn-verde" onclick="salvarConferencia()">
+          <span>💾</span> Salvar conferência
+        </button>
+        <button class="nav-btn nav-btn-azul" onclick="gerarPDF()">
+          <span>🖨</span> Gerar PDF / Imprimir
+        </button>
+        <button class="nav-btn nav-btn-roxo" onclick="abrirHistorico()">
+          <span>📂</span> Conferências salvas
+        </button>
+        <button class="nav-btn nav-btn-cinza" onclick="limparConferencia()">
+          <span style="font-size:.9rem">↺</span> Limpar marcações
+        </button>
+        <div class="save-status" id="save-status"></div>
+      </div>
+    </aside>
+
+    <main>
+      <section class="topbar">
+        <div>
+          <h2>Painel de controle — Acórdão</h2>
+          <p>Preencha os dados e marque cada etapa ao concluir. Use o <strong>Modo Rápido</strong> na barra lateral para ver só os itens críticos.</p>
+        </div>
+        <div class="session-form">
+          <label>Processo SEI<input type="text" id="numProcesso" placeholder="000000/0000"></label>
+          <label>Colegiado<select id="colegiado"><option value="">Selecione</option><option>Pleno</option><option>1ª Câmara</option><option>2ª Câmara</option></select></label>
+          <label>Tipo de deliberação<select id="tipoDelib"><option value="">Selecione</option><option>Acórdão</option><option>Parecer Prévio</option><option>Decisão Normativa</option><option>Resolução</option><option>Instrução Normativa</option></select></label>
+          <label>Responsável<input type="text" id="responsavel" placeholder="Nome"></label>
+        </div>
+        <!-- Barra de progresso global -->
+        <div class="global-progress-wrap">
+          <div class="global-progress-header">
+            <span>Progresso geral desta conferência</span>
+            <strong id="global-count">0 / 0 itens concluídos</strong>
+          </div>
+          <div class="global-bar"><div class="global-bar-fill" id="global-fill"></div></div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════
+           VISÃO GERAL
+      ════════════════════════════════════════════ -->
+      <section class="page" id="visao">
+        <div class="page-title"><h2>Visão geral</h2><p>Fluxo completo desde a sessão até a publicação e disponibilização do acórdão.</p></div>
+        <div class="grid">
+
+          <div class="card span-8">
+            <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--azul)"></span><div><h3>Fluxo resumido — do julgamento ao trânsito</h3></div></div></div>
+            <div class="flow">
+              <div class="flow-step"><div class="flow-number">1</div><div class="flow-box"><strong>Coletar os documentos</strong><span>Reunir Relatório, Voto e Projeto de Acórdão gerados pelo gabinete no SEI.</span></div></div>
+              <div class="flow-step"><div class="flow-number" style="background:var(--roxo)">2</div><div class="flow-box"><strong>Montar o acórdão</strong><span>Juntar os três documentos; formatar cabeçalho, ementa, dispositivo e rodapé.</span></div></div>
+              <div class="flow-step"><div class="flow-number" style="background:var(--roxo)">3</div><div class="flow-box"><strong>Conferir campo a campo</strong><span>Número sequencial, tipo, colegiado, responsáveis, representantes legais, resultado, deliberação.</span></div></div>
+              <div class="flow-step"><div class="flow-number" style="background:var(--amarelo)">4</div><div class="flow-box"><strong>Publicar no Diário Eletrônico</strong><span>Publicar acórdão + relatório + voto no DETCERR.</span></div></div>
+              <div class="flow-step"><div class="flow-number" style="background:var(--amarelo)">5</div><div class="flow-box"><strong>Solicitar assinatura e disponibilizar no site</strong><span>Cobrar assinatura; usar ícone "Disponibilizar Deliberações"; atualizar processo do colegiado.</span></div></div>
+              <div class="flow-step"><div class="flow-number" style="background:var(--verde)">6</div><div class="flow-box"><strong>Contar prazo de Trânsito em Julgado</strong><span>A partir da data de publicação; registrar certidão e despacho após o prazo.</span></div></div>
+              <div class="flow-step"><div class="flow-number" style="background:var(--verde)">7</div><div class="flow-box"><strong>Atualizar controles internos</strong><span>Processos Julgados (000666/2025), Rol dos Responsáveis, Bloco TJ, WIKITCERR se necessário.</span></div></div>
+            </div>
+          </div>
+
+          <div class="card span-4">
+            <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--vermelho)"></span><div><h3>Não publique sem conferir</h3></div></div></div>
+            <div class="alert red"><ul>
+              <li>Número sequencial correto da deliberação.</li>
+              <li>Colegiado e ano corretos no cabeçalho.</li>
+              <li>Todos os responsáveis e representantes legais.</li>
+              <li>Resultado da votação (maioria / unanimidade dos votantes).</li>
+              <li>Ementa compatível com o dispositivo.</li>
+              <li>Relatório e Voto anexados na publicação.</li>
+            </ul></div>
+            <div class="card-header" style="margin-top:16px"><div class="card-title"><span class="dot" style="background:var(--verde)"></span><div><h3>Processos de referência</h3></div></div></div>
+            <div class="alert green" style="margin-bottom:0"><ul>
+              <li><strong>005763/2019</strong> — Deliberações Pleno</li>
+              <li><strong>005850/2019</strong> — Deliberações 1ª Câmara</li>
+              <li><strong>005834/2019</strong> — Deliberações 2ª Câmara</li>
+              <li><strong>000666/2025</strong> — Processos Julgados</li>
+            </ul></div>
+          </div>
+
+          <!-- Legenda de consequências -->
+          <div class="card span-12" style="padding:16px">
+            <div style="font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Legenda — consequências visíveis nos itens</div>
+            <div class="legenda">
+              <span class="consequencia errata">⚠ Gera errata</span>
+              <span class="consequencia retrabalho">↩ Gera retrabalho</span>
+              <span class="consequencia prazo">⏱ Afeta prazo TJ</span>
+              <span class="consequencia cancelamento">✕ Pode cancelar sessão</span>
+              <span class="consequencia bloqueio">🔒 Bloqueia próxima etapa</span>
+              <span class="consequencia ok">✓ Confirmar antes de avançar</span>
+            </div>
+            <p style="font-size:.82rem;color:var(--muted)">Os itens marcados com <strong style="color:var(--roxo)">borda roxa</strong> no <strong>Modo Rápido</strong> são os críticos — os que mais geram erro ou retrabalho quando esquecidos.</p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════
+           MONTAGEM
+      ════════════════════════════════════════════ -->
+      <section class="page" id="montagem">
+        <div class="page-title"><h2>Montagem do acórdão</h2><p>Coleta dos documentos, junção e formatação antes da conferência final.</p></div>
+        <div class="modo-rapido-banner">⚡ Modo Rápido ativo <span>— mostrando apenas os itens críticos. Desative na barra lateral para ver tudo.</span></div>
+
+        <div class="card" data-group="montagem">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--roxo)"></span><div><h3>1. Coleta dos documentos do gabinete</h3><p>Localizar os três arquivos que compõem o acórdão dentro do processo no SEI.</p></div></div>
+            <span class="badge roxo progress-label-card">0/4</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item" data-critico><input type="checkbox" id="m1"><div class="check-text"><label for="m1" class="check-label">Localizar o <strong>Relatório</strong> inserido pelo gabinete do Relator no processo SEI.</label><div class="meta"><span class="pill vermelho">Obrigatório</span><span class="consequencia bloqueio">🔒 Bloqueia próxima etapa</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="m2"><div class="check-text"><label for="m2" class="check-label">Localizar o <strong>Voto</strong> do Relator inserido no processo.</label><div class="meta"><span class="pill vermelho">Obrigatório</span><span class="consequencia bloqueio">🔒 Bloqueia próxima etapa</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="m3"><div class="check-text"><label for="m3" class="check-label">Localizar o <strong>Projeto de Acórdão</strong> (ou Projeto de Parecer Prévio / Decisão Normativa) inserido pelo gabinete.</label><div class="meta"><span class="pill vermelho">Obrigatório</span><span class="consequencia bloqueio">🔒 Bloqueia próxima etapa</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="m4"><div class="check-text"><label for="m4" class="check-label">Se houver <strong>voto divergente</strong>: localizar o documento do voto divergente e o texto inserido no dispositivo da sessão pelo Conselheiro divergente.</label><div class="meta"><span class="pill amarelo">Se houver divergência</span><span class="consequencia retrabalho">↩ Gera retrabalho</span></div></div></li>
+          </ul>
+        </div>
+
+        <div class="card" data-group="montagem">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--azul)"></span><div><h3>2. Preenchimento do cabeçalho</h3><p>Dados fixos que identificam a deliberação. Qualquer erro aqui exige errata.</p></div></div>
+            <span class="badge azul progress-label-card">0/7</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item" data-critico><input type="checkbox" id="m5"><div class="check-text"><label for="m5" class="check-label">Preencher o <strong>número sequencial</strong> da deliberação no formato correto: <code style="background:#e8f7f1;color:var(--verde);border-radius:4px;padding:1px 5px;font-size:.88em">ACÓRDÃO Nº 000/ANO-TCERR-COLEGIADO</code>.</label><div class="meta"><span class="pill vermelho">Conferir sequência</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="m6"><div class="check-text"><label for="m6" class="check-label">Confirmar o <strong>Processo SEI Nº</strong> — número exato do processo no cabeçalho.</label><div class="meta"><span class="pill vermelho">Obrigatório</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="m7"><div class="check-text"><label for="m7" class="check-label">Preencher <strong>Tipo</strong> (ex.: CE - CONTAS - TOMADA DE CONTAS ESPECIAL) — copiar da autuação.</label><div class="meta"><span class="pill">Copiar da autuação</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="m8"><div class="check-text"><label for="m8" class="check-label">Preencher <strong>Exercício</strong> e <strong>Unidade Jurisdicionada</strong> — copiar da autuação.</label><div class="meta"><span class="pill">Copiar da autuação</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="m9"><div class="check-text"><label for="m9" class="check-label">Preencher <strong>Responsável(is)</strong> — todos os nomes conforme constam nos autos. Em Recurso: campo muda para Recorrente. Em Consulta: Consulente. Em Embargos: Embargante.</label><div class="meta"><span class="pill vermelho">Conferir todos os nomes</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="m10"><div class="check-text"><label for="m10" class="check-label">Preencher <strong>Relator(a)</strong> — nome completo. Se houve Relator Substituto, usar o nome do substituto.</label><div class="meta"><span class="pill vermelho">Obrigatório</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="m11"><div class="check-text"><label for="m11" class="check-label">Preencher <strong>Representantes Legais</strong> com nome completo e número da OAB, se houver.</label><div class="meta"><span class="pill amarelo">Se houver advogado</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+          </ul>
+        </div>
+
+        <div class="card" data-group="montagem">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--verde)"></span><div><h3>3. Ementa e parte dispositiva</h3><p>Partes centrais do acórdão — refletem o julgamento.</p></div></div>
+            <span class="badge verde progress-label-card">0/5</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item" data-critico><input type="checkbox" id="m12"><div class="check-text"><label for="m12" class="check-label">Revisar a <strong>Ementa</strong>: em maiúsculas, resumindo com precisão o resultado do julgamento. Deve ser compatível com o dispositivo.</label><div class="meta"><span class="pill vermelho">Maiúsculas</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="m13"><div class="check-text"><label for="m13" class="check-label">Conferir o texto de <strong>abertura do acórdão</strong>: "ACORDAM os Conselheiros... reunidos em Sessão [tipo] [do/da] [colegiado], realizada em [data], ante as razões expostas pelo(a) relator(a), em:".</label><div class="meta"><span class="pill">Tipo e data da sessão</span><span class="consequencia retrabalho">↩ Gera retrabalho</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="m14"><div class="check-text"><label for="m14" class="check-label">Conferir todos os <strong>itens do dispositivo</strong> (numerados): resultado, multas, prazos, encaminhamentos, arquivamento.</label><div class="meta"><span class="pill vermelho">Conferência obrigatória</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="m15"><div class="check-text"><label for="m15" class="check-label">Preencher o <strong>bloco de votação</strong>: Sessão, Data, Votação (unanimidade / maioria), ausências, impedimentos, suspeições, quórum, MPC, controle externo. Conferir com a certidão de julgamento.</label><div class="meta"><span class="pill">Conferir com certidão</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="m16"><div class="check-text"><label for="m16" class="check-label">Se houve <strong>voto divergente</strong>: incluir o texto do voto divergente no corpo do dispositivo, com identificação do Conselheiro e resultado (maioria).</label><div class="meta"><span class="pill amarelo">Se houver divergência</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+          </ul>
+        </div>
+
+        <div class="card" data-group="montagem">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--amarelo)"></span><div><h3>4. Assinaturas e rodapé</h3></div></div>
+            <span class="badge amarelo progress-label-card">0/3</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item" data-critico><input type="checkbox" id="m17"><div class="check-text"><label for="m17" class="check-label">Inserir assinaturas: <strong>Relator(a)</strong> e <strong>Presidente do Colegiado</strong> — posição e nome corretos.</label><div class="meta"><span class="pill vermelho">Obrigatório</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="m18"><div class="check-text"><label for="m18" class="check-label">Confirmar o <strong>rodapé</strong>: "Deliberação referente ao processo [número] — Diretoria de Atividades Plenárias e Cartorárias — DIPLE".</label><div class="meta"><span class="pill">Padrão DIPLE</span><span class="consequencia retrabalho">↩ Gera retrabalho</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="m19"><div class="check-text"><label for="m19" class="check-label">Confirmar que o acórdão está completo: Relatório + Voto + Acórdão = publicação conjunta.</label><div class="meta"><span class="pill">Três partes juntas</span><span class="consequencia bloqueio">🔒 Bloqueia publicação</span></div></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════
+           CONFERÊNCIA
+      ════════════════════════════════════════════ -->
+      <section class="page" id="conferencia">
+        <div class="page-title"><h2>Conferência final</h2><p>Revisão campo a campo antes de qualquer publicação. Uma falha aqui gera errata.</p></div>
+        <div class="modo-rapido-banner">⚡ Modo Rápido ativo <span>— mostrando apenas os itens críticos.</span></div>
+
+        <div class="card" data-group="conf">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--vermelho)"></span><div><h3>1. Dados de identificação</h3><p>Conferir número, processo, colegiado e tipo.</p></div></div>
+            <span class="badge vermelho progress-label-card">0/5</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item" data-critico><input type="checkbox" id="c1"><div class="check-text"><label for="c1" class="check-label">Número sequencial da deliberação está correto e não repete número de outra do mesmo colegiado no mesmo ano.</label><div class="meta"><span class="pill vermelho">Erro mais comum</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="c2"><div class="check-text"><label for="c2" class="check-label">Número do Processo SEI no cabeçalho confere com o processo físico/eletrônico.</label><div class="meta"><span class="pill vermelho">Conferir</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="c3"><div class="check-text"><label for="c3" class="check-label">Nome do colegiado correto (PLENO / 1ª CÂMARA / 2ª CÂMARA).</label><div class="meta"><span class="pill">Padrão maiúsculas</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="c4"><div class="check-text"><label for="c4" class="check-label">Tipo de processo no cabeçalho confere com a autuação no SEI.</label><div class="meta"><span class="pill">Copiar da autuação</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="c5"><div class="check-text"><label for="c5" class="check-label">Exercício financeiro está correto.</label><div class="meta"><span class="pill vermelho">Conferir</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+          </ul>
+        </div>
+
+        <div class="card" data-group="conf">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--roxo)"></span><div><h3>2. Partes — responsáveis, relator, advogados</h3><p>Nomes incorretos são o principal motivo de errata.</p></div></div>
+            <span class="badge roxo progress-label-card">0/5</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item" data-critico><input type="checkbox" id="c6"><div class="check-text"><label for="c6" class="check-label">Todos os <strong>responsáveis</strong> estão listados conforme constam nos autos — sem omissão nem inclusão indevida.</label><div class="meta"><span class="pill vermelho">Conferir com a autuação</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="c7"><div class="check-text"><label for="c7" class="check-label"><strong>Nome e cargo do Relator</strong> corretos; se houve Relator Substituto, usar o nome do substituto.</label><div class="meta"><span class="pill vermelho">Conferir</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="c8"><div class="check-text"><label for="c8" class="check-label"><strong>Representantes legais</strong>: nome completo + OAB/UF + número — conferir com a petição nos autos.</label><div class="meta"><span class="pill amarelo">Se houver advogado</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="c9"><div class="check-text"><label for="c9" class="check-label">No bloco de assinaturas: <strong>Relator(a)</strong> e <strong>Presidente do Colegiado</strong> com nomes e cargos corretos.</label><div class="meta"><span class="pill vermelho">Obrigatório</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="c10"><div class="check-text"><label for="c10" class="check-label">No bloco de votação: todos os Conselheiros presentes estão listados corretamente; ausências justificadas indicadas.</label><div class="meta"><span class="pill">Conferir com certidão de julgamento</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+          </ul>
+        </div>
+
+        <div class="card" data-group="conf">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--azul)"></span><div><h3>3. Resultado e dispositivo</h3></div></div>
+            <span class="badge azul progress-label-card">0/6</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item" data-critico><input type="checkbox" id="c11"><div class="check-text"><label for="c11" class="check-label">Resultado informado (unanimidade / maioria) confere com o registrado no SEI Julgar.</label><div class="meta"><span class="pill vermelho">Conferir com dispositivo do sistema</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="c12"><div class="check-text"><label for="c12" class="check-label">Se houve <strong>empate desempatado pelo Presidente</strong>: constar expressamente no dispositivo.</label><div class="meta"><span class="pill amarelo">Se houver</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="c13"><div class="check-text"><label for="c13" class="check-label">Se houve <strong>impedimento ou suspeição</strong>: constar declaração no dispositivo com identificação do Conselheiro.</label><div class="meta"><span class="pill amarelo">Se houver</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="c14"><div class="check-text"><label for="c14" class="check-label">Ementa está em maiúsculas e resume fielmente o <strong>conteúdo do dispositivo</strong>.</label><div class="meta"><span class="pill vermelho">Conferir coerência</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="c15"><div class="check-text"><label for="c15" class="check-label">Data da sessão no dispositivo confere com a data real do julgamento.</label><div class="meta"><span class="pill vermelho">Conferir</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="c16"><div class="check-text"><label for="c16" class="check-label">Fundamentos legais no dispositivo (artigos da LCE 006/94 e RITCERR) estão corretos para o tipo de decisão.</label><div class="meta"><span class="pill">Conferir com modelos</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════
+           PUBLICAÇÃO
+      ════════════════════════════════════════════ -->
+      <section class="page" id="publicacao">
+        <div class="page-title"><h2>Publicação e disponibilização</h2><p>Do Diário Eletrônico ao site e ao controle de prazos.</p></div>
+        <div class="modo-rapido-banner">⚡ Modo Rápido ativo <span>— mostrando apenas os itens críticos.</span></div>
+
+        <div class="card" data-group="pub">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--amarelo)"></span><div><h3>1. Publicação no Diário Eletrônico (DETCERR)</h3></div></div>
+            <span class="badge amarelo progress-label-card">0/4</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item" data-critico><input type="checkbox" id="p1"><div class="check-text"><label for="p1" class="check-label">Aguardar conclusão da conferência final antes de publicar.</label><div class="meta"><span class="pill vermelho">Não publique sem conferir</span><span class="consequencia errata">⚠ Gera errata</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="p2"><div class="check-text"><label for="p2" class="check-label">Publicar no DETCERR o conjunto completo: <strong>Acórdão + Relatório + Voto</strong>.</label><div class="meta"><span class="pill vermelho">Três partes</span><span class="consequencia retrabalho">↩ Gera retrabalho</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="p3"><div class="check-text"><label for="p3" class="check-label">Anotar a <strong>data e edição</strong> do DETCERR onde foi publicado — necessário para contagem do prazo de TJ.</label><div class="meta"><span class="pill verde">Registrar</span><span class="consequencia prazo">⏱ Afeta prazo TJ</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="p4"><div class="check-text"><label for="p4" class="check-label">Verificar que a publicação está visível e legível no Diário (acessar pelo site para confirmar).</label><div class="meta"><span class="pill">Conferência pós-publicação</span><span class="consequencia ok">✓ Confirmar antes de avançar</span></div></div></li>
+          </ul>
+        </div>
+
+        <div class="card" data-group="pub">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--verde)"></span><div><h3>2. Assinatura e disponibilização no site</h3></div></div>
+            <span class="badge verde progress-label-card">0/5</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item"><input type="checkbox" id="p5"><div class="check-text"><label for="p5" class="check-label">Solicitar assinatura da deliberação imediatamente após a publicação no Diário.</label><div class="meta"><span class="pill">Solicitar no ato</span><span class="consequencia bloqueio">🔒 Bloqueia disponibilização</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="p6"><div class="check-text"><label for="p6" class="check-label">Cobrar assinatura novamente após 2 dias, se ainda não realizada.</label><div class="meta"><span class="pill amarelo">Cobrar D+2</span><span class="consequencia bloqueio">🔒 Bloqueia disponibilização</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="p7"><div class="check-text"><label for="p7" class="check-label">Após assinatura: usar o ícone <strong>"Disponibilizar Deliberações"</strong> no SEI. Confirmar em Site → Sessões Plenárias → Deliberações.</label><div class="meta"><span class="pill verde">Ícone SEI</span><span class="consequencia ok">✓ Confirmar antes de avançar</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="p8"><div class="check-text"><label for="p8" class="check-label">Atualizar o <strong>processo de deliberações do colegiado</strong>: 005763/2019 (Pleno) | 005850/2019 (1ª Câmara) | 005834/2019 (2ª Câmara).</label><div class="meta"><span class="pill roxo">Thaynara (sup. Nathiele)</span><span class="consequencia retrabalho">↩ Gera retrabalho</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="p9"><div class="check-text"><label for="p9" class="check-label">Se a deliberação julgar <strong>Contas Irregulares</strong>: incluir no Rol dos Responsáveis (8 anos para irregulares; verificar prazo de inabilitação no acórdão).</label><div class="meta"><span class="pill vermelho">Se contas irregulares</span><span class="pill roxo">Thaynara</span><span class="consequencia prazo">⏱ Afeta prazo TJ</span></div></div></li>
+          </ul>
+        </div>
+
+        <div class="card" data-group="pub">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--azul2)"></span><div><h3>3. Trânsito em Julgado e controles internos</h3></div></div>
+            <span class="badge azul progress-label-card">0/5</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item" data-critico><input type="checkbox" id="p10"><div class="check-text"><label for="p10" class="check-label">Incluir o processo no <strong>bloco interno de prazos</strong> do SEI para controle do Trânsito em Julgado.</label><div class="meta"><span class="pill roxo">Thaynara / Sammy</span><span class="consequencia prazo">⏱ Afeta prazo TJ</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="p11"><div class="check-text"><label for="p11" class="check-label">Após o prazo sem recurso: emitir a <strong>Certidão de Trânsito em Julgado</strong> e o Despacho correspondente.</label><div class="meta"><span class="pill">Alzira / Nathiele</span><span class="consequencia prazo">⏱ Afeta prazo TJ</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="p12"><div class="check-text"><label for="p12" class="check-label">Colocar <strong>JULGADO</strong> nos processos da sessão.</label><div class="meta"><span class="pill roxo">Thaynara</span><span class="consequencia retrabalho">↩ Gera retrabalho</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="p13"><div class="check-text"><label for="p13" class="check-label">Atualizar o controle <strong>Processos Julgados — 000666/2025</strong>.</label><div class="meta"><span class="pill roxo">Thaynara</span><span class="consequencia retrabalho">↩ Gera retrabalho</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="p14"><div class="check-text"><label for="p14" class="check-label">Se a deliberação for <strong>Resolução ou IN</strong>: após publicação, fazer despacho-padrão à Presidência e ao Relator informando publicação na Wiki e no site.</label><div class="meta"><span class="pill amarelo">Resolução / IN</span><span class="consequencia retrabalho">↩ Gera retrabalho</span></div></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════
+           ERRATA
+      ════════════════════════════════════════════ -->
+      <section class="page" id="errata">
+        <div class="page-title"><h2>Errata e republicação</h2><p>Fluxo para corrigir erro material após a publicação.</p></div>
+        <div class="modo-rapido-banner">⚡ Modo Rápido ativo <span>— mostrando apenas os itens críticos.</span></div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--vermelho)"></span><div><h3>Quando usar errata</h3><p>Apenas para erro material — de texto, nome, número ou referência. Não use para mudança de mérito.</p></div></div></div>
+          <div class="two-col">
+            <div class="alert red"><h4>Errata (erro material)</h4><ul>
+              <li>Nome de responsável ou colegiado errado.</li><li>Número do processo errado.</li>
+              <li>Referência legal errada.</li><li>Data da sessão errada.</li>
+              <li>Erro tipográfico que compromete a clareza.</li>
+            </ul></div>
+            <div class="alert blue"><h4>Não é errata</h4><ul>
+              <li>Mudança de resultado ou dispositivo (requer recurso ou embargos).</li>
+              <li>Inclusão de novos fundamentos.</li><li>Alteração de penas ou valores.</li>
+            </ul></div>
+          </div>
+        </div>
+
+        <div class="card" data-group="errata">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--vermelho)"></span><div><h3>Fluxo de errata — passo a passo</h3></div></div>
+            <span class="badge vermelho progress-label-card">0/7</span>
+          </div>
+          <div class="progress"><div class="progress-bar"></div></div>
+          <ul class="checklist">
+            <li class="check-item" data-critico><input type="checkbox" id="e1"><div class="check-text"><label for="e1" class="check-label">Receber solicitação de correção do gabinete via Despacho formal no processo (eventos-modelo: 1043809, 1051090, 1053453).</label><div class="meta"><span class="pill">Aguardar despacho formal</span><span class="consequencia ok">✓ Confirmar antes de avançar</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="e2"><div class="check-text"><label for="e2" class="check-label">Identificar o tipo de correção: <strong>Errata simples</strong> ("onde se lê / leia-se") ou <strong>Tornar sem efeito + substituição</strong> (reemissão integral do documento).</label><div class="meta"><span class="pill vermelho">Decisão importante</span><span class="consequencia prazo">⏱ Afeta prazo TJ se republicar</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="e3"><div class="check-text"><label for="e3" class="check-label">Elaborar o <strong>documento de Errata</strong>: "RETIFICAÇÃO referente a erro material no [item] — ONDE SE LÊ: [...] LEIA-SE: [...]". Modelo: evento 1016373.</label><div class="meta"><span class="pill">Modelo: evento 1016373</span><span class="consequencia ok">✓ Confirmar antes de avançar</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="e4"><div class="check-text"><label for="e4" class="check-label">Se tornar sem efeito: emitir <strong>Certidão</strong> declarando o evento original sem efeito e indicando o evento substituto (modelo: Certidão 0982911).</label><div class="meta"><span class="pill amarelo">Se republicação integral</span><span class="consequencia prazo">⏱ Afeta prazo TJ</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="e5"><div class="check-text"><label for="e5" class="check-label">Publicar a Errata no DETCERR na <strong>Seção Jurisdicional</strong> — indicando edição e página da publicação original.</label><div class="meta"><span class="pill vermelho">Publicar formalmente</span><span class="consequencia retrabalho">↩ Gera retrabalho se não publicar</span></div></div></li>
+            <li class="check-item" data-critico><input type="checkbox" id="e6"><div class="check-text"><label for="e6" class="check-label">Se houve republicação: <strong>refazer a contagem do prazo de TJ</strong> a partir da nova data e tornar sem efeito as certidões anteriores.</label><div class="meta"><span class="pill vermelho">Refazer prazo TJ</span><span class="consequencia prazo">⏱ Afeta prazo TJ</span></div></div></li>
+            <li class="check-item"><input type="checkbox" id="e7"><div class="check-text"><label for="e7" class="check-label">Se o acórdão já foi disponibilizado no site: <strong>substituir o arquivo</strong> pela versão corrigida via ícone "Disponibilizar Deliberações".</label><div class="meta"><span class="pill amarelo">Atualizar site</span><span class="consequencia retrabalho">↩ Gera retrabalho</span></div></div></li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--amarelo)"></span><div><h3>Errata de Certidão de Julgamento</h3></div></div></div>
+          <div class="alert yellow">
+            <h4>Modelo: "RETIFICAÇÃO referente a erro material na Certidão de Julgamento (evento)."</h4>
+            <p>Exemplos nos eventos 1072591, 1072484 e 1072617. Se o erro for na data ou tipo de sessão: emitir nova certidão retificada e tornar a original sem efeito.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--muted)"></span><div><h3>Referência de eventos-modelo para errata</h3></div></div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tipo de correção</th><th>Evento-modelo</th><th>Observação</th></tr></thead>
+              <tbody>
+                <tr><td>Errata de Acórdão (erro no texto)</td><td>0978662</td><td>Acórdão 074/2024 — erro formal no subitem</td></tr>
+                <tr><td>Tornar Resolução sem efeito + republicação</td><td>0861598</td><td>Resolução com erro de ano na lei citada</td></tr>
+                <tr><td>Tornar Acórdão sem efeito + republicação</td><td>0982911</td><td>Acórdão 163/2024 — nome de responsável errado</td></tr>
+                <tr><td>Errata solicitada pelo gabinete (2025)</td><td>1043809 / 1043896</td><td>Colegiado errado no número do acórdão</td></tr>
+                <tr><td>Certidão de Julgamento — retificação</td><td>1072591 / 1072484 / 1072617</td><td>Data e tipo de sessão errados</td></tr>
+                <tr><td>Errata de Certidão de Julgamento (data)</td><td>1046584</td><td>Data "30/Abril/2004" → "30/Abril/2024"</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════
+           ESTRUTURA
+      ════════════════════════════════════════════ -->
+      <section class="page" id="estrutura">
+        <div class="page-title"><h2>Estrutura do documento</h2><p>Partes obrigatórias e condicionais do Acórdão e do Voto — referência rápida de montagem.</p></div>
+        <div class="grid">
+          <div class="card span-6">
+            <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--roxo)"></span><div><h3>Estrutura do Voto</h3><p>Elaborado pelo Relator.</p></div></div><span class="badge roxo">Gabinete</span></div>
+            <div class="estrutura-bloco"><h4>① Cabeçalho <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>Logotipo do TCE + "TRIBUNAL DE CONTAS DO ESTADO DE RORAIMA"</li><li>Título: VOTO</li><li>Processo SEI Nº / Tipo / Exercício / UJ / Relator(a) / Representantes Legais</li><li><em>Campos condicionais:</em> Recurso → RECORRENTE; Consulta → CONSULENTE; Embargos → EMBARGANTE</li></ul></div>
+            <div class="estrutura-bloco"><h4>② Ementa <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>Em maiúsculas. Resumo do resultado.</li></ul></div>
+            <div class="estrutura-bloco"><h4>③ Desenvolvimento — CONSIDERANDO <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>Exposições jurídicas e fáticas. Podem ser vários "CONSIDERANDO".</li></ul></div>
+            <div class="estrutura-bloco"><h4>④ Parte dispositiva <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>Verbo no <strong>infinitivo</strong>: "1. Pela irregularidade...", "2. Pela aplicação de multa..."</li></ul></div>
+          </div>
+          <div class="card span-6">
+            <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--azul)"></span><div><h3>Estrutura do Acórdão</h3><p>Elaborado pela DIVAP.</p></div></div><span class="badge azul">DIVAP</span></div>
+            <div class="estrutura-bloco"><h4>① Cabeçalho <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>Logotipo + "ACÓRDÃO Nº 000/ANO-TCERR-COLEGIADO"</li><li>Processo SEI Nº / Tipo / Exercício / UJ / Responsável(is) / Relator(a) / Representantes Legais</li></ul></div>
+            <div class="estrutura-bloco"><h4>② Ementa <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>Em maiúsculas. Idêntica à ementa do Voto (ou ajustada para refletir o dispositivo aprovado).</li></ul></div>
+            <div class="estrutura-bloco"><h4>③ Desenvolvimento — CONSIDERANDO + ACORDAM <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>"Vistos, relatados e discutidos estes autos..."</li><li>Vários "CONSIDERANDO que..."</li><li>"ACORDAM os Conselheiros... reunidos em Sessão [tipo] [do/da] [colegiado], realizada em [data]... em:"</li></ul></div>
+            <div class="estrutura-bloco"><h4>④ Parte dispositiva <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>Verbo no <strong>imperativo</strong>: "1. JULGAR IRREGULAR...", "2. Aplicar multa...", "3. Fixar prazo..."</li></ul></div>
+            <div class="estrutura-bloco"><h4>⑤ Bloco de votação <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>Sessão / Data / Votação / Suspeição / Impedimento / Quórum / Conselheiros presentes / MPC / Controle Externo</li></ul></div>
+            <div class="estrutura-bloco"><h4>⑥ Assinaturas <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>Relator(a) + Presidente do Colegiado.</li></ul></div>
+            <div class="estrutura-bloco"><h4>⑦ Rodapé <span class="tag-obrig">OBRIGATÓRIO</span></h4><ul><li>"Deliberação referente ao processo [número] — DIPLE"</li></ul></div>
+          </div>
+          <div class="card span-12">
+            <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--amarelo)"></span><div><h3>Campos condicionais por tipo de processo</h3></div></div></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Tipo de processo</th><th>Campo condicional no cabeçalho</th><th>Ação</th></tr></thead>
+              <tbody>
+                <tr><td>CE - CONTAS / CE - FISCALIZAÇÃO / CE - ATOS</td><td>RESPONSÁVEL(IS)</td><td>Campo padrão</td></tr>
+                <tr><td>CE - ATOS NORMATIVOS - DECISÃO NORMATIVA</td><td>— (não tem Responsável nem UJ)</td><td>Omitir campo</td></tr>
+                <tr><td>CE - FISCALIZAÇÃO - DENÚNCIA</td><td>— (não tem Responsável)</td><td>Omitir campo</td></tr>
+                <tr><td>CE - OUTROS - CONSULTA</td><td>CONSULENTE</td><td>Substituir Responsável</td></tr>
+                <tr><td>CE - RECURSOS - RECURSO ORDINÁRIO / RESCISÓRIO / PEDIDO DE REEXAME / INOMINADO</td><td>RECORRENTE</td><td>Substituir Responsável</td></tr>
+                <tr><td>CE - RECURSOS - AGRAVO DE INSTRUMENTO</td><td>AGRAVANTE</td><td>Substituir Responsável</td></tr>
+                <tr><td>CE - RECURSOS - EMBARGOS DE DECLARAÇÃO</td><td>EMBARGANTE</td><td>Substituir Responsável</td></tr>
+                <tr><td>CE - ATOS SUJEITOS A REGISTRO (Admissão / Aposentadoria / Pensão / Reforma)</td><td>RESPONSÁVEL</td><td>Campo padrão</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div class="card span-12">
+            <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--verde)"></span><div><h3>Diferença Voto × Acórdão — dispositivo</h3></div></div></div>
+            <div class="two-col">
+              <div><p style="font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">No Voto — infinitivo</p>
+              <div class="alert blue" style="margin-bottom:0;font-size:.88rem">"1. <strong>Pela</strong> irregularidade...<br>2. <strong>Pela</strong> aplicação de multa...<br>3. <strong>Pela</strong> fixação do prazo...<br>8. <strong>Pelo</strong> arquivamento..."</div></div>
+              <div><p style="font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">No Acórdão — imperativo</p>
+              <div class="alert green" style="margin-bottom:0;font-size:.88rem">"1. <strong>JULGAR IRREGULAR</strong>...<br>2. <strong>Aplicar</strong> multa...<br>3. <strong>Fixar</strong> o prazo...<br>7. <strong>Arquivar</strong> o presente feito..."</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════
+           ALERTAS
+      ════════════════════════════════════════════ -->
+      <section class="page" id="alertas">
+        <div class="page-title"><h2>Alertas críticos</h2><p>Situações que geram errata, republicação ou retrabalho — conferir antes de cada etapa.</p></div>
+        <div class="grid">
+          <div class="card span-6"><div class="alert red"><h4>Antes de montar o acórdão</h4><ul>
+            <li>Confirmar o número sequencial com as já publicadas no colegiado no mesmo ano.</li>
+            <li>Verificar se é Relator titular ou Relator Substituto.</li>
+            <li>Confirmar <strong>todos</strong> os responsáveis — não apenas o principal.</li>
+            <li>Verificar se houve voto divergente a incluir.</li>
+          </ul></div></div>
+          <div class="card span-6"><div class="alert red"><h4>Antes de publicar</h4><ul>
+            <li>Ementa em maiúsculas e compatível com o dispositivo.</li>
+            <li>Data da sessão correta no bloco de votação.</li>
+            <li>Resultado conferido com o SEI Julgar.</li>
+            <li>Relatório e Voto incluídos na publicação.</li>
+          </ul></div></div>
+          <div class="card span-6"><div class="alert yellow"><h4>Casos especiais — atenção redobrada</h4><ul>
+            <li><strong>Julgamento em Bloco:</strong> publicar o acórdão no processo principal; copiar o PDF nos demais.</li>
+            <li><strong>Prosseguimento de Votação:</strong> indicar o retrospecto das sessões anteriores no dispositivo.</li>
+            <li><strong>Resolução / IN:</strong> não leva voto. Após publicação: despacho-padrão à Presidência e ao Relator.</li>
+            <li><strong>Decisão Cautelar:</strong> não vai à Pauta Mensal. Após referendo, publicar normalmente.</li>
+          </ul></div></div>
+          <div class="card span-6"><div class="alert yellow"><h4>Trânsito em Julgado — cuidados</h4><ul>
+            <li>Contagem começa da data de publicação no DETCERR — anotar edição e página.</li>
+            <li>Republicação zera o prazo — tornar sem efeito certidões anteriores.</li>
+            <li>Verificar se houve recurso antes de emitir a certidão.</li>
+            <li>Prazo pode ser diferenciado para o MPC se as intimações ocorreram em datas diferentes.</li>
+          </ul></div></div>
+          <div class="card span-6"><div class="alert purple"><h4>Deliberações que NÃO levam Voto</h4><ul><li>Resolução</li><li>Instrução Normativa</li></ul></div></div>
+          <div class="card span-6"><div class="alert green"><h4>O que NÃO vai na Pauta Mensal</h4><ul>
+            <li>Resolução</li><li>Instrução Normativa</li><li>Decisão Cautelar</li>
+            <li>Processos Administrativos</li><li>Processos do CSA</li>
+          </ul></div></div>
+        </div>
+      </section>
+
+      <div class="footer-note">Checklist de Acórdãos · DIVAP · TCERR · DIPLE — Salvar · PDF · Histórico</div>
+    </main>
+  </div>
+
+  <script>
+  (function(){
+    var HIST_KEY = 'divap_acordaos_historico';
+    var MODO_KEY = 'divap_modo_rapido';
+
+    /* ─── Utilitários ─── */
+    function getAllChecks(){
+      var r={};
+      document.querySelectorAll('input[type="checkbox"]').forEach(function(cb){ r[cb.id]=cb.checked; });
+      return r;
+    }
+    function setAllChecks(data){
+      document.querySelectorAll('input[type="checkbox"]').forEach(function(cb){
+        if(cb.id in data) cb.checked = data[cb.id];
+      });
+    }
+    function getFormData(){
+      return {
+        processo:    document.getElementById('numProcesso').value.trim(),
+        colegiado:   document.getElementById('colegiado').value,
+        tipo:        document.getElementById('tipoDelib').value,
+        responsavel: document.getElementById('responsavel').value.trim()
+      };
+    }
+    function setFormData(d){
+      if(d.processo)    document.getElementById('numProcesso').value    = d.processo;
+      if(d.colegiado)   document.getElementById('colegiado').value       = d.colegiado;
+      if(d.tipo)        document.getElementById('tipoDelib').value       = d.tipo;
+      if(d.responsavel) document.getElementById('responsavel').value     = d.responsavel;
+    }
+    function getHistorico(){
+      try{ return JSON.parse(localStorage.getItem(HIST_KEY)||'[]'); }catch(e){ return []; }
+    }
+    function saveHistorico(h){ localStorage.setItem(HIST_KEY, JSON.stringify(h)); }
+    function countChecks(checks){
+      var total=0, done=0;
+      Object.values(checks).forEach(function(v){ total++; if(v) done++; });
+      return {total:total, done:done};
+    }
+    function formatDate(iso){
+      var d=new Date(iso);
+      return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    }
+    function setStatus(msg, tipo){
+      var el=document.getElementById('save-status');
+      el.textContent=msg; el.className='save-status '+(tipo||'');
+      setTimeout(function(){ el.textContent=''; el.className='save-status'; },3000);
+    }
+
+    /* ─── Progresso ─── */
+    function updateCardProgress(){
+      document.querySelectorAll('.card[data-group]').forEach(function(card){
+        var all=card.querySelectorAll('input[type="checkbox"]');
+        var done=card.querySelectorAll('input[type="checkbox"]:checked');
+        var lbl=card.querySelector('.progress-label-card');
+        var bar=card.querySelector('.progress-bar');
+        if(lbl) lbl.textContent=done.length+'/'+all.length;
+        if(bar) bar.style.width=all.length?Math.round(done.length/all.length*100)+'%':'0%';
+      });
+    }
+    function updateGlobalProgress(){
+      var all=document.querySelectorAll('input[type="checkbox"]');
+      var done=document.querySelectorAll('input[type="checkbox"]:checked');
+      var pct=all.length?Math.round(done.length/all.length*100):0;
+      var fill=document.getElementById('global-fill');
+      var count=document.getElementById('global-count');
+      if(fill)  fill.style.width=pct+'%';
+      if(count) count.textContent=done.length+' / '+all.length+' itens concluídos';
+    }
+    function updateAll(){ updateCardProgress(); updateGlobalProgress(); }
+
+    /* ─── Salvar conferência ─── */
+    window.salvarConferencia = function(){
+      var form=getFormData(), checks=getAllChecks(), cnt=countChecks(checks);
+      var titulo = form.processo
+        ? (form.processo+(form.colegiado?' · '+form.colegiado:'')+(form.tipo?' · '+form.tipo:''))
+        : 'Conferência sem processo';
+      var registro = { id:'conf_'+Date.now(), titulo:titulo, form:form, checks:checks,
+                       total:cnt.total, done:cnt.done, savedAt:new Date().toISOString() };
+      var hist=getHistorico();
+      if(form.processo) hist=hist.filter(function(h){ return h.form.processo!==form.processo; });
+      hist.unshift(registro);
+      if(hist.length>30) hist=hist.slice(0,30);
+      saveHistorico(hist);
+      setStatus('✓ Conferência salva!','ok');
+    };
+
+    /* ─── Gerar PDF ─── */
+    window.gerarPDF = function(){
+      var form=getFormData();
+      var all=document.querySelectorAll('input[type="checkbox"]');
+      var done=document.querySelectorAll('input[type="checkbox"]:checked');
+      var agora=new Date().toLocaleDateString('pt-BR')+' '+
+                new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+      /* Preenche cabeçalho de impressão */
+      document.getElementById('ph-processo').textContent    = form.processo    || '—';
+      document.getElementById('ph-colegiado').textContent   = form.colegiado   || '—';
+      document.getElementById('ph-tipo').textContent        = form.tipo        || '—';
+      document.getElementById('ph-responsavel').textContent = form.responsavel || '—';
+      document.getElementById('ph-data').textContent        = agora;
+      document.getElementById('ph-progresso').textContent   = done.length+'/'+all.length+' itens concluídos';
+
+      /* Insere spans de checkbox impresso */
+      document.querySelectorAll('.check-item').forEach(function(item){
+        if(!item.querySelector('.check-box-print')){
+          var span=document.createElement('span');
+          span.className='check-box-print';
+          item.insertBefore(span, item.firstChild);
+        }
+      });
+
+      /* Abre janela dedicada para impressão/PDF */
+      var conteudo = document.documentElement.outerHTML;
+      var win = window.open('','_blank','width=900,height=700');
+      if(win){
+        win.document.write(conteudo);
+        win.document.close();
+        win.onload = function(){ win.print(); };
+      } else {
+        /* Fallback: impressão direta */
+        window.print();
+      }
+    };
+
+    /* ─── Limpar ─── */
+    window.limparConferencia = function(){
+      if(!confirm('Limpar todas as marcações desta conferência?')) return;
+      document.querySelectorAll('input[type="checkbox"]').forEach(function(cb){ cb.checked=false; });
+      updateAll();
+      setStatus('Marcações limpas.','');
+    };
+
+    /* ─── Histórico ─── */
+    window.abrirHistorico = function(){
+      renderHistorico();
+      document.getElementById('modal-historico').classList.add('open');
+    };
+    function renderHistorico(){
+      var hist=getHistorico();
+      var el=document.getElementById('lista-historico');
+      if(!hist.length){
+        el.innerHTML='<div class="historico-vazio">Nenhuma conferência salva ainda.<br>Use o botão <strong>Salvar conferência</strong>.</div>';
+        return;
+      }
+      el.innerHTML=hist.map(function(h){
+        var pct=h.total?Math.round(h.done/h.total*100):0;
+        return '<div class="historico-item" id="hi-'+h.id+'">'+
+          '<div class="hi-titulo">'+h.titulo+'</div>'+
+          '<div class="hi-meta">Salvo em '+formatDate(h.savedAt)+'</div>'+
+          '<div class="hi-prog">'+h.done+'/'+h.total+' itens ('+pct+'%)</div>'+
+          '<div class="historico-item-acoes">'+
+            '<button class="hi-btn carregar" onclick="carregarConferencia(''+h.id+'')">Carregar</button>'+
+            '<button class="hi-btn excluir"  onclick="excluirConferencia(''+h.id+'')">Excluir</button>'+
+          '</div>'+
+        '</div>';
+      }).join('');
+    }
+    window.carregarConferencia = function(id){
+      var hist=getHistorico();
+      var reg=hist.find(function(h){ return h.id===id; });
+      if(!reg) return;
+      if(!confirm('Carregar "'+reg.titulo+'"?\nAs marcações atuais serão substituídas.')) return;
+      setFormData(reg.form); setAllChecks(reg.checks); updateAll();
+      document.getElementById('modal-historico').classList.remove('open');
+      setStatus('✓ Conferência carregada!','ok');
+    };
+    window.excluirConferencia = function(id){
+      if(!confirm('Excluir esta conferência?')) return;
+      saveHistorico(getHistorico().filter(function(h){ return h.id!==id; }));
+      renderHistorico();
+    };
+    document.getElementById('modal-historico').addEventListener('click',function(e){
+      if(e.target===this) this.classList.remove('open');
+    });
+
+    /* ─── Modo rápido ─── */
+    var toggle=document.getElementById('toggle-modo');
+    var modoLabel=document.getElementById('modo-label');
+    var modoDesc=document.getElementById('modo-desc');
+    function atualizarLabel(rapido){
+      if(rapido){ modoLabel.textContent='Rápido'; modoLabel.style.color='var(--roxo)'; modoDesc.textContent='Só itens críticos visíveis.'; }
+      else      { modoLabel.textContent='Completo'; modoLabel.style.color='var(--texto)'; modoDesc.textContent='Todos os itens visíveis.'; }
+    }
+    if(localStorage.getItem(MODO_KEY)==='1'){ toggle.checked=true; document.body.classList.add('modo-rapido'); atualizarLabel(true); }
+    toggle.addEventListener('change',function(){
+      var r=this.checked;
+      document.body.classList.toggle('modo-rapido',r);
+      localStorage.setItem(MODO_KEY,r?'1':'0');
+      atualizarLabel(r);
+    });
+
+    /* ─── Init ─── */
+    document.querySelectorAll('input[type="checkbox"]').forEach(function(cb){
+      cb.addEventListener('change', updateAll);
+    });
+    /* Restaura última conferência salva ao abrir */
+    var hist=getHistorico();
+    if(hist.length){ setAllChecks(hist[0].checks); setFormData(hist[0].form); }
+    updateAll();
+  })();
+  </script>
+</body>
+</html>
